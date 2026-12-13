@@ -43,3 +43,7 @@ D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\
 D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.FormLogin.resources
 D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.vbproj.GenerateResource.cache
 D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.FormPendaftaran.resources
+D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.sourcelink.json
+D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.FormLaporan.resources
+D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.FormRekamMedis.resources
+D:\Vispro_Teori\PendaftaranKlinik-3\PendaftaranKlinik\obj\Debug\net10.0-windows\PendaftaranKlinik.FormPasien.resources

@@ -1,8 +1,5 @@
-Imports System.Drawing.Printing
-
 Public Class FormLaporan
     Private _reportTable As DataTable
-    Private _printRowIndex As Integer = 0
 
     Public Sub New()
         InitializeComponent()
@@ -10,11 +7,11 @@ Public Class FormLaporan
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
-        UiTheme.StylePrimaryButton(btnTerapkan)
+        UiTheme.ApplyModernFormTheme(Me)
+        UiTheme.StyleSoftTealButton(btnTerapkan)
         UiTheme.StyleSecondaryButton(btnLihat)
         UiTheme.StyleSecondaryButton(btnCsv)
-        UiTheme.StyleSecondaryButton(btnCetak)
+        UiTheme.StylePrimaryButton(btnCetak)
         UiTheme.StyleDataGridView(dgvLaporan)
 
         UiTheme.ApplyCardBorder(pnlFilterCard)
@@ -47,6 +44,65 @@ Public Class FormLaporan
         cboPoli.DataSource = dtPoli
 
         LoadReport()
+        LayoutResponsiveCards()
+    End Sub
+
+    Private Sub FormLaporan_Resize(sender As Object, e As EventArgs) Handles MyBase.Resize
+        LayoutResponsiveCards()
+    End Sub
+
+    Private Sub LayoutResponsiveCards()
+        If Me.ClientSize.Width < 400 OrElse pnlFilterCard Is Nothing Then Return
+
+        ' Susun baris kontrol filter agar label tidak pernah terpotong atau tertimpa pada skala DPI tinggi
+        Dim x As Integer = 18
+        Dim rowY As Integer = 18
+        Dim lblOffsetY As Integer = 3
+        Dim gapCtrl As Integer = 6
+        Dim gapGroup As Integer = 14
+
+        lblDari.Location = New Point(x, rowY + lblOffsetY)
+        x = lblDari.Right + gapCtrl
+        dtpDari.Location = New Point(x, rowY)
+        x = dtpDari.Right + gapGroup
+
+        lblSampai.Location = New Point(x, rowY + lblOffsetY)
+        x = lblSampai.Right + gapCtrl
+        dtpSampai.Location = New Point(x, rowY)
+        x = dtpSampai.Right + gapGroup
+
+        lblPoli.Location = New Point(x, rowY + lblOffsetY)
+        x = lblPoli.Right + gapCtrl
+        cboPoli.Location = New Point(x, rowY)
+        x = cboPoli.Right + gapGroup
+
+        lblStatus.Location = New Point(x, rowY + lblOffsetY)
+        x = lblStatus.Right + gapCtrl
+        cboStatus.Location = New Point(x, rowY)
+        x = cboStatus.Right + gapGroup
+
+        lblBayar.Location = New Point(x, rowY + lblOffsetY)
+        x = lblBayar.Right + gapCtrl
+        Dim bayarWidth = Math.Max(140, Math.Min(210, pnlFilterCard.ClientSize.Width - x - 18))
+        cboJenisBayar.SetBounds(x, rowY, bayarWidth, cboJenisBayar.Height)
+
+        Dim btnY = Math.Max(dtpDari.Bottom, cboPoli.Bottom) + 14
+        Dim bx As Integer = 18
+        For Each b In {btnTerapkan, btnLihat, btnCsv, btnCetak}
+            b.Location = New Point(bx, btnY)
+            bx = b.Right + 10
+        Next
+
+        Dim neededFilterH = btnTerapkan.Bottom + 16
+        pnlFilterCard.SetBounds(20, pnlTop.Bottom + 16, Math.Max(400, Me.ClientSize.Width - 40), neededFilterH)
+
+        ' Posisikan kartu KPI tepat di bawah pnlFilterCard, lalu pnlGridCard tepat di bawah kartu KPI
+        Dim kpiTop = pnlFilterCard.Bottom + 16
+        UiTheme.LayoutHorizontalCards(Me, {pnlKpi1, pnlKpi2, pnlKpi3, pnlKpi4}, 20, 20, kpiTop, 16)
+
+        Dim gridTop = pnlKpi1.Bottom + 16
+        Dim gridH = Math.Max(200, Me.ClientSize.Height - gridTop - 20)
+        pnlGridCard.SetBounds(20, gridTop, Math.Max(400, Me.ClientSize.Width - 40), gridH)
     End Sub
 
     Private Sub BtnTerapkan_Click(sender As Object, e As EventArgs) Handles btnTerapkan.Click
@@ -80,12 +136,15 @@ Public Class FormLaporan
             New KeyValuePair(Of String, String)("Poliklinik", Convert.ToString(r.Cells("Poliklinik").Value)),
             New KeyValuePair(Of String, String)("Dokter", Convert.ToString(r.Cells("Dokter").Value)),
             New KeyValuePair(Of String, String)("Jenis Jaminan", Convert.ToString(r.Cells("Jaminan").Value)),
-            New KeyValuePair(Of String, String)("Status Kunjungan", Convert.ToString(r.Cells("Status").Value)),
-            New KeyValuePair(Of String, String)("Diagnosis", Convert.ToString(r.Cells("Diagnosis").Value)),
-            New KeyValuePair(Of String, String)("Biaya Pendaftaran", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Biaya Daftar").Value))),
-            New KeyValuePair(Of String, String)("Biaya Tindakan & Obat", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Tindakan & Obat").Value))),
-            New KeyValuePair(Of String, String)("Total Bayar", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Total Bayar").Value)))
+            New KeyValuePair(Of String, String)("Status Kunjungan", Convert.ToString(r.Cells("Status").Value))
         }
+        If Not SessionManager.IsLoket Then
+            details.Add(New KeyValuePair(Of String, String)("Diagnosis", Convert.ToString(r.Cells("Diagnosis").Value)))
+        End If
+        details.Add(New KeyValuePair(Of String, String)("Biaya Pendaftaran", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Biaya Daftar").Value))))
+        details.Add(New KeyValuePair(Of String, String)("Biaya Tindakan & Obat", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Tindakan & Obat").Value))))
+        details.Add(New KeyValuePair(Of String, String)("Total Bayar", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Total Bayar").Value))))
+
         Using frm As New FormDetailData("Detail Laporan Kunjungan", $"{r.Cells("No. Daftar").Value} — {r.Cells("Nama Pasien").Value}", details)
             frm.ShowDialog(Me)
         End Using
@@ -151,6 +210,12 @@ WHERE p.tanggal_kunjungan BETWEEN @dari AND @sampai"
             sql &= " ORDER BY p.tanggal_kunjungan DESC, p.id_daftar DESC;"
             _reportTable = DatabaseHelper.ExecuteDataTable(sql, prm)
             dgvLaporan.DataSource = _reportTable
+
+            ' Kerahasiaan medis: Petugas Loket tidak melihat kolom Diagnosis
+            If dgvLaporan.Columns.Contains("Diagnosis") Then
+                dgvLaporan.Columns("Diagnosis").Visible = Not SessionManager.IsLoket
+            End If
+
             UiTheme.PolishGridColumns(dgvLaporan)
 
             Dim totalKunjungan = _reportTable.Rows.Count
@@ -175,74 +240,45 @@ WHERE p.tanggal_kunjungan BETWEEN @dari AND @sampai"
         End Try
     End Sub
 
+    ''' <summary>
+    ''' Ekspor langsung ke file PDF murni (tanpa PrintPreviewDialog / Windows Print Spooler)
+    ''' sehingga cepat, stabil, dan tidak pernah membuat laptop freeze.
+    ''' </summary>
     Private Sub BtnCetak_Click(sender As Object, e As EventArgs) Handles btnCetak.Click
         If _reportTable Is Nothing OrElse _reportTable.Rows.Count = 0 Then
-            MessageBox.Show("Tidak ada data laporan untuk dicetak.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            MessageBox.Show("Tidak ada data laporan untuk diekspor ke PDF.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
 
-        _printRowIndex = 0
-        Dim doc As New PrintDocument()
-        doc.DocumentName = "Laporan_Kunjungan_Klinik"
-        doc.DefaultPageSettings.Landscape = True
-        AddHandler doc.PrintPage, AddressOf PrintReportPage
+        Dim summary As New List(Of KeyValuePair(Of String, String)) From {
+            New KeyValuePair(Of String, String)("Total Kunjungan", lblKpiTotal.Text),
+            New KeyValuePair(Of String, String)("Selesai Diperiksa", lblKpiSelesai.Text),
+            New KeyValuePair(Of String, String)("Pasien BPJS", lblKpiBpjs.Text),
+            New KeyValuePair(Of String, String)("Total Pendapatan", lblKpiPendapatan.Text)
+        }
 
-        Using preview As New PrintPreviewDialog()
-            preview.Document = doc
-            preview.WindowState = FormWindowState.Maximized
-            preview.ShowDialog(Me)
-        End Using
-    End Sub
+        Dim cols As New List(Of Tuple(Of String, String, Double, String)) From {
+            Tuple.Create("Tanggal", "Tanggal", 64.0, "TEXT"),
+            Tuple.Create("Antrean", "Antrean", 56.0, "TEXT"),
+            Tuple.Create("Nama Pasien", "Nama Pasien", 125.0, "TEXT"),
+            Tuple.Create("Poliklinik", "Poliklinik", 96.0, "TEXT"),
+            Tuple.Create("Dokter", "Dokter", 112.0, "TEXT"),
+            Tuple.Create("Jaminan", "Jaminan", 82.0, "TEXT"),
+            Tuple.Create("Status", "Status", 62.0, "TEXT")
+        }
 
-    Private Sub PrintReportPage(sender As Object, e As PrintPageEventArgs)
-        Dim g = e.Graphics
-        Dim left As Integer = e.MarginBounds.Left
-        Dim y As Integer = e.MarginBounds.Top
+        If Not SessionManager.IsLoket Then
+            cols.Add(Tuple.Create("Diagnosis", "Diagnosis", 112.0, "TEXT"))
+        End If
+        cols.Add(Tuple.Create("Total Bayar", "Total Bayar", 78.0, "RUPIAH"))
 
-        Using fTitle As New Font("Segoe UI", 14, FontStyle.Bold),
-              fSub As New Font("Segoe UI", 9, FontStyle.Regular),
-              fHdr As New Font("Segoe UI", 8.5F, FontStyle.Bold),
-              fCell As New Font("Segoe UI", 8.5F, FontStyle.Regular),
-              bgHdr As New SolidBrush(Color.FromArgb(15, 118, 110))
-
-            g.DrawString("KLINIK SEHAT SENTOSA — LAPORAN KUNJUNGAN & PENDAPATAN", fTitle, Brushes.Teal, left, y)
-            y += 26
-            g.DrawString($"Periode: {dtpDari.Value:dd MMM yyyy} s/d {dtpSampai.Value:dd MMM yyyy}  |  Dicetak oleh: {SessionManager.NamaLengkap}  |  Tanggal Cetak: {DateTime.Now:dd/MM/yyyy HH:mm}", fSub, Brushes.DimGray, left, y)
-            y += 24
-
-            Dim colWidths = {78, 72, 145, 115, 130, 95, 72, 140, 88}
-            Dim colNames = {"Tanggal", "Antrean", "Nama Pasien", "Poliklinik", "Dokter", "Jaminan", "Status", "Diagnosis", "Total Bayar"}
-
-            Dim x As Integer = left
-            g.FillRectangle(bgHdr, left, y, colWidths.Sum(), 24)
-            For i As Integer = 0 To colNames.Length - 1
-                g.DrawString(colNames(i), fHdr, Brushes.White, New RectangleF(x + 4, y + 4, colWidths(i) - 6, 18))
-                x += colWidths(i)
-            Next
-            y += 26
-
-            While _printRowIndex < _reportTable.Rows.Count
-                If y + 24 > e.MarginBounds.Bottom - 36 Then
-                    e.HasMorePages = True
-                    Return
-                End If
-
-                Dim row = _reportTable.Rows(_printRowIndex)
-                x = left
-                For i As Integer = 0 To colNames.Length - 1
-                    Dim rawVal = row(colNames(i))
-                    Dim txt = If(colNames(i) = "Total Bayar", UiTheme.FormatRupiah(Convert.ToDecimal(rawVal)), Convert.ToString(rawVal))
-                    g.DrawString(txt, fCell, Brushes.Black, New RectangleF(x + 4, y + 2, colWidths(i) - 6, 18))
-                    x += colWidths(i)
-                Next
-                y += 22
-                g.DrawLine(Pens.LightGray, left, y, left + colWidths.Sum(), y)
-                _printRowIndex += 1
-            End While
-
-            y += 12
-            g.DrawString($"Ringkasan: Total Kunjungan = {lblKpiTotal.Text}  |  Selesai = {lblKpiSelesai.Text}  |  Total Pendapatan = {lblKpiPendapatan.Text}", fHdr, Brushes.Black, left, y)
-            e.HasMorePages = False
-        End Using
+        PdfExporter.ExportTableToPdf(
+            Me,
+            $"Laporan_Kunjungan_Klinik_{dtpDari.Value:yyyyMMdd}_{dtpSampai.Value:yyyyMMdd}.pdf",
+            "Laporan Kunjungan & Pendapatan",
+            $"Periode: {dtpDari.Value:dd MMM yyyy} s/d {dtpSampai.Value:dd MMM yyyy}  |  Poli: {cboPoli.Text}  |  Status: {cboStatus.Text}",
+            summary,
+            _reportTable,
+            cols)
     End Sub
 End Class

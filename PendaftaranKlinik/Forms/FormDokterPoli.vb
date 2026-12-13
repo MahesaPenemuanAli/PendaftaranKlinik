@@ -9,7 +9,7 @@ Public Class FormDokterPoli
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StyleSecondaryButton(btnBaruPoli)
         UiTheme.StylePrimaryButton(btnSimpanPoli)
         UiTheme.StyleSecondaryButton(btnUbahPoli)
@@ -37,9 +37,39 @@ Public Class FormDokterPoli
     End Sub
 
     Private Sub FormDokterPoli_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        ApplyRoleAccess()
         LoadPoli()
         LoadPoliCombos()
         LoadDokter()
+    End Sub
+
+    Private Sub ApplyRoleAccess()
+        Dim canEdit = SessionManager.CanEditDokterPoli
+        btnBaruPoli.Enabled = canEdit
+        btnSimpanPoli.Enabled = canEdit
+        btnUbahPoli.Enabled = canEdit
+        btnHapusPoli.Enabled = canEdit
+        txtKodePoli.ReadOnly = Not canEdit
+        txtNamaPoli.ReadOnly = Not canEdit
+        numTarifPoli.Enabled = canEdit
+        txtKetPoli.ReadOnly = Not canEdit
+        chkPoliAktif.Enabled = canEdit
+
+        btnBaruDok.Enabled = canEdit
+        btnSimpanDok.Enabled = canEdit
+        btnUbahDok.Enabled = canEdit
+        btnHapusDok.Enabled = canEdit
+        txtKodeDokter.ReadOnly = Not canEdit
+        txtNamaDokter.ReadOnly = Not canEdit
+        txtSpesialis.ReadOnly = Not canEdit
+        cboPoliDokter.Enabled = canEdit
+        txtJadwal.ReadOnly = Not canEdit
+        txtHpDokter.ReadOnly = Not canEdit
+        chkDokterAktif.Enabled = canEdit
+
+        If Not canEdit Then
+            lblTitle.Text = $"Jadwal Poliklinik & Dokter — Mode Lihat ({SessionManager.Role})"
+        End If
     End Sub
 
     Private Sub TxtCariPoli_TextChanged(sender As Object, e As EventArgs) Handles txtCariPoli.TextChanged

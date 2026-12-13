@@ -24,6 +24,7 @@ Partial Class FormUtama
         Me.btnMenuUser = New System.Windows.Forms.Button()
         Me.btnMenuLaporan = New System.Windows.Forms.Button()
         Me.btnMenuDokterPoli = New System.Windows.Forms.Button()
+        Me.btnMenuStokObat = New System.Windows.Forms.Button()
         Me.btnMenuRekamMedis = New System.Windows.Forms.Button()
         Me.btnMenuPasien = New System.Windows.Forms.Button()
         Me.btnMenuPendaftaran = New System.Windows.Forms.Button()
@@ -91,6 +92,7 @@ Partial Class FormUtama
         Me.pnlSidebar.Controls.Add(Me.btnMenuUser)
         Me.pnlSidebar.Controls.Add(Me.btnMenuLaporan)
         Me.pnlSidebar.Controls.Add(Me.btnMenuDokterPoli)
+        Me.pnlSidebar.Controls.Add(Me.btnMenuStokObat)
         Me.pnlSidebar.Controls.Add(Me.btnMenuRekamMedis)
         Me.pnlSidebar.Controls.Add(Me.btnMenuPasien)
         Me.pnlSidebar.Controls.Add(Me.btnMenuPendaftaran)
@@ -127,7 +129,7 @@ Partial Class FormUtama
         Me.lblBrandSub.Location = New System.Drawing.Point(22, 50)
         Me.lblBrandSub.Name = "lblBrandSub"
         Me.lblBrandSub.Size = New System.Drawing.Size(230, 24)
-        Me.lblBrandSub.Text = "Sistem Pendaftaran & Antrean"
+        Me.lblBrandSub.Text = "Sistem Klinik & Farmasi"
         Me.lblBrandSub.UseMnemonic = False
         '
         'btnMenuDashboard
@@ -198,6 +200,23 @@ Partial Class FormUtama
         Me.btnMenuRekamMedis.UseMnemonic = False
         Me.btnMenuRekamMedis.UseVisualStyleBackColor = False
         '
+        'btnMenuStokObat
+        '
+        Me.btnMenuStokObat.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
+        Me.btnMenuStokObat.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnMenuStokObat.FlatAppearance.BorderSize = 0
+        Me.btnMenuStokObat.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+        Me.btnMenuStokObat.Font = New System.Drawing.Font("Segoe UI", 10.0!)
+        Me.btnMenuStokObat.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
+        Me.btnMenuStokObat.Location = New System.Drawing.Point(14, 312)
+        Me.btnMenuStokObat.Name = "btnMenuStokObat"
+        Me.btnMenuStokObat.Padding = New System.Windows.Forms.Padding(14, 0, 0, 0)
+        Me.btnMenuStokObat.Size = New System.Drawing.Size(240, 44)
+        Me.btnMenuStokObat.Text = "Stok Obat & Farmasi"
+        Me.btnMenuStokObat.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnMenuStokObat.UseMnemonic = False
+        Me.btnMenuStokObat.UseVisualStyleBackColor = False
+        '
         'btnMenuDokterPoli
         '
         Me.btnMenuDokterPoli.BackColor = System.Drawing.Color.FromArgb(15, 23, 42)
@@ -206,7 +225,7 @@ Partial Class FormUtama
         Me.btnMenuDokterPoli.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.btnMenuDokterPoli.Font = New System.Drawing.Font("Segoe UI", 10.0!)
         Me.btnMenuDokterPoli.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
-        Me.btnMenuDokterPoli.Location = New System.Drawing.Point(14, 312)
+        Me.btnMenuDokterPoli.Location = New System.Drawing.Point(14, 362)
         Me.btnMenuDokterPoli.Name = "btnMenuDokterPoli"
         Me.btnMenuDokterPoli.Padding = New System.Windows.Forms.Padding(14, 0, 0, 0)
         Me.btnMenuDokterPoli.Size = New System.Drawing.Size(240, 44)
@@ -223,11 +242,11 @@ Partial Class FormUtama
         Me.btnMenuLaporan.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.btnMenuLaporan.Font = New System.Drawing.Font("Segoe UI", 10.0!)
         Me.btnMenuLaporan.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
-        Me.btnMenuLaporan.Location = New System.Drawing.Point(14, 362)
+        Me.btnMenuLaporan.Location = New System.Drawing.Point(14, 412)
         Me.btnMenuLaporan.Name = "btnMenuLaporan"
         Me.btnMenuLaporan.Padding = New System.Windows.Forms.Padding(14, 0, 0, 0)
         Me.btnMenuLaporan.Size = New System.Drawing.Size(240, 44)
-        Me.btnMenuLaporan.Text = "Laporan & Ekspor CSV"
+        Me.btnMenuLaporan.Text = "Laporan PDF & CSV"
         Me.btnMenuLaporan.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.btnMenuLaporan.UseMnemonic = False
         Me.btnMenuLaporan.UseVisualStyleBackColor = False
@@ -240,7 +259,7 @@ Partial Class FormUtama
         Me.btnMenuUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.btnMenuUser.Font = New System.Drawing.Font("Segoe UI", 10.0!)
         Me.btnMenuUser.ForeColor = System.Drawing.Color.FromArgb(203, 213, 225)
-        Me.btnMenuUser.Location = New System.Drawing.Point(14, 412)
+        Me.btnMenuUser.Location = New System.Drawing.Point(14, 462)
         Me.btnMenuUser.Name = "btnMenuUser"
         Me.btnMenuUser.Padding = New System.Windows.Forms.Padding(14, 0, 0, 0)
         Me.btnMenuUser.Size = New System.Drawing.Size(240, 44)
@@ -312,7 +331,7 @@ Partial Class FormUtama
         Me.lblUserInfo.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139)
         Me.lblUserInfo.Location = New System.Drawing.Point(26, 52)
         Me.lblUserInfo.Name = "lblUserInfo"
-        Me.lblUserInfo.Size = New System.Drawing.Size(480, 24)
+        Me.lblUserInfo.Size = New System.Drawing.Size(560, 24)
         Me.lblUserInfo.Text = "Petugas: Administrator"
         Me.lblUserInfo.UseMnemonic = False
         '
@@ -337,7 +356,7 @@ Partial Class FormUtama
         '
         'pnlContent
         '
-        Me.pnlContent.BackColor = System.Drawing.Color.FromArgb(245, 247, 251)
+        Me.pnlContent.BackColor = System.Drawing.Color.FromArgb(244, 247, 251)
         Me.pnlContent.Controls.Add(Me.pnlPoliCard)
         Me.pnlContent.Controls.Add(Me.pnlQueueCard)
         Me.pnlContent.Controls.Add(Me.pnlKpi4)
@@ -407,7 +426,7 @@ Partial Class FormUtama
         '
         'pnlKpi2Bar
         '
-        Me.pnlKpi2Bar.BackColor = System.Drawing.Color.FromArgb(13, 148, 136)
+        Me.pnlKpi2Bar.BackColor = System.Drawing.Color.FromArgb(14, 165, 233)
         Me.pnlKpi2Bar.Location = New System.Drawing.Point(0, 14)
         Me.pnlKpi2Bar.Name = "pnlKpi2Bar"
         Me.pnlKpi2Bar.Size = New System.Drawing.Size(5, 86)
@@ -452,7 +471,7 @@ Partial Class FormUtama
         '
         'pnlKpi3Bar
         '
-        Me.pnlKpi3Bar.BackColor = System.Drawing.Color.FromArgb(13, 148, 136)
+        Me.pnlKpi3Bar.BackColor = System.Drawing.Color.FromArgb(245, 158, 11)
         Me.pnlKpi3Bar.Location = New System.Drawing.Point(0, 14)
         Me.pnlKpi3Bar.Name = "pnlKpi3Bar"
         Me.pnlKpi3Bar.Size = New System.Drawing.Size(5, 86)
@@ -497,7 +516,7 @@ Partial Class FormUtama
         '
         'pnlKpi4Bar
         '
-        Me.pnlKpi4Bar.BackColor = System.Drawing.Color.FromArgb(13, 148, 136)
+        Me.pnlKpi4Bar.BackColor = System.Drawing.Color.FromArgb(16, 185, 129)
         Me.pnlKpi4Bar.Location = New System.Drawing.Point(0, 14)
         Me.pnlKpi4Bar.Name = "pnlKpi4Bar"
         Me.pnlKpi4Bar.Size = New System.Drawing.Size(5, 86)
@@ -550,7 +569,7 @@ Partial Class FormUtama
         Me.lblQueueTitle.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.lblQueueTitle.Location = New System.Drawing.Point(18, 16)
         Me.lblQueueTitle.Name = "lblQueueTitle"
-        Me.lblQueueTitle.Size = New System.Drawing.Size(320, 28)
+        Me.lblQueueTitle.Size = New System.Drawing.Size(420, 28)
         Me.lblQueueTitle.Text = "Antrean Hari Ini"
         '
         'btnLihatAntrean
@@ -630,7 +649,7 @@ Partial Class FormUtama
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.BackColor = System.Drawing.Color.FromArgb(245, 247, 251)
+        Me.BackColor = System.Drawing.Color.FromArgb(244, 247, 251)
         Me.ClientSize = New System.Drawing.Size(1380, 780)
         Me.Controls.Add(Me.pnlContent)
         Me.Controls.Add(Me.pnlHeader)
@@ -661,6 +680,7 @@ Partial Class FormUtama
     Friend WithEvents btnMenuUser As System.Windows.Forms.Button
     Friend WithEvents btnMenuLaporan As System.Windows.Forms.Button
     Friend WithEvents btnMenuDokterPoli As System.Windows.Forms.Button
+    Friend WithEvents btnMenuStokObat As System.Windows.Forms.Button
     Friend WithEvents btnMenuRekamMedis As System.Windows.Forms.Button
     Friend WithEvents btnMenuPasien As System.Windows.Forms.Button
     Friend WithEvents btnMenuPendaftaran As System.Windows.Forms.Button

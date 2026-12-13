@@ -21,6 +21,7 @@ Partial Class FormManajemenUser
         Me.pnlTop = New System.Windows.Forms.Panel()
         Me.lblTitle = New System.Windows.Forms.Label()
         Me.pnlFormCard = New System.Windows.Forms.Panel()
+        Me.lblRoleInfo = New System.Windows.Forms.Label()
         Me.btnHapus = New System.Windows.Forms.Button()
         Me.btnUbah = New System.Windows.Forms.Button()
         Me.btnSimpan = New System.Windows.Forms.Button()
@@ -69,6 +70,7 @@ Partial Class FormManajemenUser
         '
         Me.pnlFormCard.Anchor = CType(((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) Or System.Windows.Forms.AnchorStyles.Left), System.Windows.Forms.AnchorStyles)
         Me.pnlFormCard.BackColor = System.Drawing.Color.White
+        Me.pnlFormCard.Controls.Add(Me.lblRoleInfo)
         Me.pnlFormCard.Controls.Add(Me.btnHapus)
         Me.pnlFormCard.Controls.Add(Me.btnUbah)
         Me.pnlFormCard.Controls.Add(Me.btnSimpan)
@@ -147,7 +149,7 @@ Partial Class FormManajemenUser
         'cboRole
         '
         Me.cboRole.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
-        Me.cboRole.Items.AddRange(New Object() {"Admin", "Petugas Loket", "Dokter"})
+        Me.cboRole.Items.AddRange(New Object() {"Admin", "Petugas Loket", "Dokter", "Apoteker"})
         Me.cboRole.Location = New System.Drawing.Point(164, 208)
         Me.cboRole.Name = "cboRole"
         Me.cboRole.Size = New System.Drawing.Size(258, 28)
@@ -157,10 +159,21 @@ Partial Class FormManajemenUser
         Me.chkAktif.AutoSize = True
         Me.chkAktif.Checked = True
         Me.chkAktif.CheckState = System.Windows.Forms.CheckState.Checked
-        Me.chkAktif.Location = New System.Drawing.Point(164, 260)
+        Me.chkAktif.Location = New System.Drawing.Point(164, 256)
         Me.chkAktif.Name = "chkAktif"
         Me.chkAktif.Text = "Akun Aktif"
         Me.chkAktif.UseVisualStyleBackColor = True
+        '
+        'lblRoleInfo
+        '
+        Me.lblRoleInfo.BackColor = System.Drawing.Color.FromArgb(240, 253, 250)
+        Me.lblRoleInfo.Font = New System.Drawing.Font("Segoe UI", 9.0!)
+        Me.lblRoleInfo.ForeColor = System.Drawing.Color.FromArgb(15, 118, 110)
+        Me.lblRoleInfo.Location = New System.Drawing.Point(20, 300)
+        Me.lblRoleInfo.Name = "lblRoleInfo"
+        Me.lblRoleInfo.Padding = New System.Windows.Forms.Padding(10)
+        Me.lblRoleInfo.Size = New System.Drawing.Size(404, 140)
+        Me.lblRoleInfo.Text = "Ringkasan hak akses role akan tampil di sini."
         '
         'btnBaru
         '
@@ -227,7 +240,7 @@ Partial Class FormManajemenUser
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.BackColor = System.Drawing.Color.FromArgb(245, 247, 251)
+        Me.BackColor = System.Drawing.Color.FromArgb(244, 247, 251)
         Me.ClientSize = New System.Drawing.Size(1160, 640)
         Me.Controls.Add(Me.pnlGridCard)
         Me.Controls.Add(Me.pnlFormCard)
@@ -249,6 +262,7 @@ Partial Class FormManajemenUser
     Friend WithEvents pnlTop As System.Windows.Forms.Panel
     Friend WithEvents lblTitle As System.Windows.Forms.Label
     Friend WithEvents pnlFormCard As System.Windows.Forms.Panel
+    Friend WithEvents lblRoleInfo As System.Windows.Forms.Label
     Friend WithEvents btnHapus As System.Windows.Forms.Button
     Friend WithEvents btnUbah As System.Windows.Forms.Button
     Friend WithEvents btnSimpan As System.Windows.Forms.Button

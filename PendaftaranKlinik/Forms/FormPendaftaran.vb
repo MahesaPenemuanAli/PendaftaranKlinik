@@ -1,5 +1,3 @@
-Imports System.Drawing.Printing
-
 Public Class FormPendaftaran
     Private _selectedId As Integer = 0
     Private _isLoading As Boolean = False
@@ -19,13 +17,14 @@ Public Class FormPendaftaran
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StyleSecondaryButton(btnBaru)
         UiTheme.StylePrimaryButton(btnSimpan)
         UiTheme.StyleSecondaryButton(btnUbah)
         UiTheme.StyleDangerButton(btnHapus)
         UiTheme.StyleSecondaryButton(btnLihat)
-        UiTheme.StyleSecondaryButton(btnCetakTiket)
+        UiTheme.StyleSoftTealButton(btnCetakTiket)
+        btnCetakTiket.Text = "Simpan Tiket PDF"
         UiTheme.StyleSecondaryButton(btnRekamMedis)
         UiTheme.StyleSecondaryButton(btnPasienBaru)
         UiTheme.StyleDataGridView(dgvDaftar)
@@ -47,6 +46,7 @@ Public Class FormPendaftaran
             cboFilterStatus.SelectedIndex = 0
             LoadLookups()
             ResetForm()
+            btnRekamMedis.Visible = SessionManager.CanAccessRekamMedis
         Finally
             _isLoading = False
         End Try
@@ -439,68 +439,18 @@ WHERE id_daftar = @id;"
 
     Private Sub BtnCetakTiket_Click(sender As Object, e As EventArgs) Handles btnCetakTiket.Click
         If _selectedId = 0 Then
-            MessageBox.Show("Pilih data pendaftaran pada tabel terlebih dahulu untuk mencetak tiket antrean.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            MessageBox.Show("Pilih data pendaftaran pada tabel terlebih dahulu untuk menyimpan tiket antrean PDF.", "Informasi", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
 
-        Dim doc As New PrintDocument()
-        doc.DocumentName = "Tiket_Antrean_" & _printAntrean
-        AddHandler doc.PrintPage, AddressOf PrintTiketPage
-
-        Using preview As New PrintPreviewDialog()
-            preview.Document = doc
-            preview.Width = 680
-            preview.Height = 620
-            preview.StartPosition = FormStartPosition.CenterParent
-            preview.ShowDialog(Me)
-        End Using
-    End Sub
-
-    Private Sub PrintTiketPage(sender As Object, e As PrintPageEventArgs)
-        Dim g = e.Graphics
-        Dim left As Integer = 60
-        Dim width As Integer = 340
-        Dim y As Integer = 50
-
-        Using penBorder As New Pen(Color.FromArgb(15, 118, 110), 2),
-              penDash As New Pen(Color.Gray, 1) With {.DashStyle = Drawing2D.DashStyle.Dash},
-              fClinic As New Font("Segoe UI", 13, FontStyle.Bold),
-              fSub As New Font("Segoe UI", 8.5F, FontStyle.Regular),
-              fBig As New Font("Segoe UI", 28, FontStyle.Bold),
-              fBody As New Font("Segoe UI", 9.5F, FontStyle.Regular),
-              fBold As New Font("Segoe UI", 9.5F, FontStyle.Bold)
-
-            Dim centerFmt As New StringFormat() With {.Alignment = StringAlignment.Center}
-
-            g.DrawRectangle(penBorder, left, y, width, 370)
-            y += 18
-            g.DrawString("KLINIK SEHAT SENTOSA", fClinic, Brushes.Teal, New RectangleF(left, y, width, 24), centerFmt)
-            y += 24
-            g.DrawString("Jl. Kesehatan Raya No. 10, Medan • Telp (061) 821-4500", fSub, Brushes.DimGray, New RectangleF(left, y, width, 18), centerFmt)
-            y += 24
-            g.DrawLine(penDash, left + 16, y, left + width - 16, y)
-            y += 14
-
-            g.DrawString("NOMOR ANTREAN POLIKLINIK", fBold, Brushes.Black, New RectangleF(left, y, width, 20), centerFmt)
-            y += 22
-            g.DrawString(_printAntrean, fBig, Brushes.Teal, New RectangleF(left, y, width, 48), centerFmt)
-            y += 54
-            g.DrawLine(penDash, left + 16, y, left + width - 16, y)
-            y += 14
-
-            Dim detailX = left + 18
-            g.DrawString("No. Daftar : " & _printNoDaftar, fBody, Brushes.Black, detailX, y) : y += 22
-            g.DrawString("Waktu      : " & _printTanggal, fBody, Brushes.Black, detailX, y) : y += 22
-            g.DrawString("Pasien     : " & _printPasien, fBody, Brushes.Black, detailX, y) : y += 22
-            g.DrawString("Poliklinik : " & _printPoli, fBold, Brushes.Black, detailX, y) : y += 22
-            g.DrawString("Dokter     : " & _printDokter, fBody, Brushes.Black, detailX, y) : y += 22
-            g.DrawString("Jaminan    : " & _printBayar, fBody, Brushes.Black, detailX, y) : y += 30
-
-            g.DrawLine(penDash, left + 16, y, left + width - 16, y)
-            y += 12
-            g.DrawString("Harap menunggu hingga nomor Anda dipanggil.", fSub, Brushes.DimGray, New RectangleF(left, y, width, 18), centerFmt)
-            y += 18
-            g.DrawString("Semoga Lekas Sembuh — Terima Kasih", fBold, Brushes.Teal, New RectangleF(left, y, width, 18), centerFmt)
-        End Using
+        PdfExporter.ExportQueueTicketToPdf(
+            Me,
+            _printAntrean,
+            _printNoDaftar,
+            _printTanggal,
+            _printPasien,
+            _printPoli,
+            _printDokter,
+            _printBayar)
     End Sub
 End Class

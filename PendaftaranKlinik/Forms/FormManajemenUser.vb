@@ -7,7 +7,7 @@ Public Class FormManajemenUser
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StyleSecondaryButton(btnBaru)
         UiTheme.StylePrimaryButton(btnSimpan)
         UiTheme.StyleSecondaryButton(btnUbah)
@@ -16,6 +16,7 @@ Public Class FormManajemenUser
         UiTheme.StyleDataGridView(dgvUsers)
         UiTheme.ApplyCardBorder(pnlFormCard)
         UiTheme.ApplyCardBorder(pnlGridCard)
+        UiTheme.ApplyRoundedCorners(lblRoleInfo, 8)
 
         AddHandler pnlTop.Paint, Sub(s, e)
                                      Using p As New Pen(UiTheme.BorderGray, 1)
@@ -26,7 +27,17 @@ Public Class FormManajemenUser
 
     Private Sub FormManajemenUser_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         cboRole.SelectedIndex = 1
+        UpdateRoleDescription()
         LoadData()
+    End Sub
+
+    Private Sub CboRole_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboRole.SelectedIndexChanged
+        UpdateRoleDescription()
+    End Sub
+
+    Private Sub UpdateRoleDescription()
+        Dim selectedRole = If(cboRole.SelectedItem IsNot Nothing, cboRole.SelectedItem.ToString(), "")
+        lblRoleInfo.Text = $"Hak Akses {selectedRole}:" & Environment.NewLine & SessionManager.GetRoleDescription(selectedRole)
     End Sub
 
     Private Sub BtnBaru_Click(sender As Object, e As EventArgs) Handles btnBaru.Click
@@ -47,10 +58,12 @@ Public Class FormManajemenUser
             Return
         End If
         Dim r = dgvUsers.CurrentRow
+        Dim roleStr = Convert.ToString(r.Cells("Role").Value)
         Dim details As New List(Of KeyValuePair(Of String, String)) From {
             New KeyValuePair(Of String, String)("Username", Convert.ToString(r.Cells("Username").Value)),
             New KeyValuePair(Of String, String)("Nama Lengkap", Convert.ToString(r.Cells("Nama Lengkap").Value)),
-            New KeyValuePair(Of String, String)("Role Akses", Convert.ToString(r.Cells("Role").Value)),
+            New KeyValuePair(Of String, String)("Role Akses", roleStr),
+            New KeyValuePair(Of String, String)("Kewenangan", SessionManager.GetRoleDescription(roleStr)),
             New KeyValuePair(Of String, String)("Status Akun", Convert.ToString(r.Cells("Status").Value)),
             New KeyValuePair(Of String, String)("Tanggal Dibuat", Convert.ToString(r.Cells("Dibuat").Value))
         }
@@ -91,6 +104,7 @@ ORDER BY id_user ASC;"
         txtPassword.Clear()
         cboRole.SelectedIndex = 1
         chkAktif.Checked = True
+        UpdateRoleDescription()
         txtUsername.Focus()
     End Sub
 
@@ -188,5 +202,6 @@ ORDER BY id_user ASC;"
         Dim rl = Convert.ToString(r.Cells("Role").Value)
         If cboRole.Items.Contains(rl) Then cboRole.SelectedItem = rl
         chkAktif.Checked = (Convert.ToInt32(r.Cells("aktif").Value) = 1)
+        UpdateRoleDescription()
     End Sub
 End Class

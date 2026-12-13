@@ -8,7 +8,7 @@ Public Class FormPasien
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StyleSecondaryButton(btnBaru)
         UiTheme.StylePrimaryButton(btnSimpan)
         UiTheme.StyleSecondaryButton(btnUbah)
@@ -33,10 +33,34 @@ Public Class FormPasien
             cboJaminan.SelectedIndex = 0
             cboFilterJaminan.SelectedIndex = 0
             ResetForm()
+            ApplyRoleAccess()
         Finally
             _isLoading = False
         End Try
         LoadData()
+    End Sub
+
+    Private Sub ApplyRoleAccess()
+        Dim canEdit = SessionManager.CanEditPasien
+        btnBaru.Enabled = canEdit
+        btnSimpan.Enabled = canEdit
+        btnUbah.Enabled = canEdit
+        btnHapus.Enabled = canEdit
+        txtNik.ReadOnly = Not canEdit
+        txtNama.ReadOnly = Not canEdit
+        txtTempatLahir.ReadOnly = Not canEdit
+        dtpTglLahir.Enabled = canEdit
+        rbLaki.Enabled = canEdit
+        rbPerempuan.Enabled = canEdit
+        cboGolDarah.Enabled = canEdit
+        txtNoHp.ReadOnly = Not canEdit
+        txtAlamat.ReadOnly = Not canEdit
+        txtAlergi.ReadOnly = Not canEdit
+        cboJaminan.Enabled = canEdit
+        txtNoJaminan.ReadOnly = Not canEdit
+        If Not canEdit Then
+            lblTitle.Text = $"Master Data Pasien — Mode Lihat ({SessionManager.Role})"
+        End If
     End Sub
 
     Private Sub CboJaminan_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboJaminan.SelectedIndexChanged

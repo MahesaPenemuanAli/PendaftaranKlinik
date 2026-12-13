@@ -5,7 +5,7 @@ Public Class FormUtama
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StylePrimaryButton(btnQuickDaftar)
         UiTheme.StylePrimaryButton(btnBukaRm)
         UiTheme.StyleSecondaryButton(btnLihatAntrean)
@@ -22,6 +22,10 @@ Public Class FormUtama
         UiTheme.ApplyCardBorder(pnlQueueCard)
         UiTheme.ApplyCardBorder(pnlPoliCard)
 
+        For Each sbBtn In {btnMenuDashboard, btnMenuPendaftaran, btnMenuPasien, btnMenuRekamMedis, btnMenuStokObat, btnMenuDokterPoli, btnMenuLaporan, btnMenuUser, btnLogout, btnExit}
+            UiTheme.ApplyRoundedCorners(sbBtn, 8)
+        Next
+
         AddHandler pnlHeader.Paint, Sub(s, e)
                                         Using p As New Pen(UiTheme.BorderGray, 1)
                                             e.Graphics.DrawLine(p, 0, pnlHeader.Height - 1, pnlHeader.Width, pnlHeader.Height - 1)
@@ -30,7 +34,7 @@ Public Class FormUtama
     End Sub
 
     Private Sub SetActiveSidebarButton(activeBtn As Button)
-        Dim navButtons = {btnMenuDashboard, btnMenuPendaftaran, btnMenuPasien, btnMenuRekamMedis, btnMenuDokterPoli, btnMenuLaporan, btnMenuUser}
+        Dim navButtons = {btnMenuDashboard, btnMenuPendaftaran, btnMenuPasien, btnMenuRekamMedis, btnMenuStokObat, btnMenuDokterPoli, btnMenuLaporan, btnMenuUser}
         For Each btn In navButtons
             If btn Is activeBtn Then
                 btn.BackColor = UiTheme.PrimaryTeal
@@ -46,12 +50,90 @@ Public Class FormUtama
         Next
     End Sub
 
+    Private Sub ApplyRolePermissions()
+        btnMenuDashboard.Visible = True
+        btnMenuPendaftaran.Visible = SessionManager.CanAccessPendaftaran
+        btnMenuPasien.Visible = SessionManager.CanViewPasien
+        btnMenuRekamMedis.Visible = SessionManager.CanAccessRekamMedis
+        btnMenuStokObat.Visible = SessionManager.CanViewStokObat
+        btnMenuDokterPoli.Visible = SessionManager.CanViewDokterPoli
+        btnMenuLaporan.Visible = SessionManager.CanAccessLaporan
+        btnMenuUser.Visible = SessionManager.CanAccessManajemenUser
+
+        ' Susun ulang posisi tombol sidebar yang aktif agar rapi tanpa celah kosong
+        Dim navButtons = {btnMenuDashboard, btnMenuPendaftaran, btnMenuPasien, btnMenuRekamMedis, btnMenuStokObat, btnMenuDokterPoli, btnMenuLaporan, btnMenuUser}
+        Dim nextY As Integer = 112
+        For Each btn In navButtons
+            If btn.Visible Then
+                btn.Location = New Point(14, nextY)
+                nextY += 50
+            End If
+        Next
+
+        ' Atur tombol aksi cepat di header & tabel antrean sesuai peran klinis
+        If SessionManager.CanAccessPendaftaran Then
+            btnQuickDaftar.Visible = True
+            btnQuickDaftar.Text = "+ Pendaftaran Baru"
+        ElseIf SessionManager.IsApoteker Then
+            btnQuickDaftar.Visible = True
+            btnQuickDaftar.Text = "+ Buka Stok Farmasi"
+        ElseIf SessionManager.IsDokter Then
+            btnQuickDaftar.Visible = True
+            btnQuickDaftar.Text = "+ Input Rekam Medis"
+        Else
+            btnQuickDaftar.Visible = False
+        End If
+
+        btnPanggil.Visible = SessionManager.CanCallQueue
+        btnPeriksa.Visible = SessionManager.CanExamineQueue
+        btnBukaRm.Visible = SessionManager.CanAccessRekamMedis
+
+        ' Susun ulang tombol toolbar di pnlQueueCard agar tidak ada celah kosong
+        Dim toolbarButtons = {btnLihatAntrean, btnPanggil, btnPeriksa, btnBukaRm, btnRefresh}
+        Dim nextX As Integer = 18
+        For Each tbBtn In toolbarButtons
+            If tbBtn.Visible Then
+                tbBtn.Location = New Point(nextX, 52)
+                nextX += tbBtn.Width + 8
+            End If
+        Next
+
+        ' Sesuaikan kartu KPI ke-4 untuk Apoteker agar menampilkan alert stok menipis
+        If SessionManager.IsApoteker Then
+            lblKpi4Title.Text = "STOK OBAT MENIPIS"
+            lblKpi4Sub.Text = "Item perlu segera direstok"
+        Else
+            lblKpi4Title.Text = "PENDAPATAN HARI INI"
+            lblKpi4Sub.Text = "Total pendaftaran & tindakan"
+        End If
+    End Sub
+
     Private Sub FormUtama_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         lblUserInfo.Text = $"Petugas: {SessionManager.NamaLengkap} ({SessionManager.Role})"
-        btnMenuUser.Visible = SessionManager.IsAdmin
         lblClock.Text = DateTime.Now.ToString("ddd, dd MMM yyyy  HH:mm:ss")
+        ApplyRolePermissions()
         SetActiveSidebarButton(btnMenuDashboard)
         RefreshDashboard()
+        LayoutResponsiveDashboard()
+    End Sub
+
+    Private Sub FormUtama_Resize(sender As Object, e As EventArgs) Handles MyBase.Resize
+        LayoutResponsiveDashboard()
+    End Sub
+
+    Private Sub LayoutResponsiveDashboard()
+        If pnlContent Is Nothing OrElse pnlContent.ClientSize.Width < 400 Then Return
+        UiTheme.LayoutHorizontalCards(pnlContent, {pnlKpi1, pnlKpi2, pnlKpi3, pnlKpi4}, 24, 24, 20, 16)
+
+        Dim contentW = pnlContent.ClientSize.Width - 48
+        Dim gap As Integer = 18
+        Dim rightW = Math.Max(300, CInt(Math.Round(contentW * 0.3)))
+        Dim leftW = Math.Max(420, contentW - rightW - gap)
+        Dim cardTop = pnlKpi1.Bottom + 18
+        Dim cardH = Math.Max(240, pnlContent.ClientSize.Height - cardTop - 24)
+
+        pnlQueueCard.SetBounds(24, cardTop, leftW, cardH)
+        pnlPoliCard.SetBounds(24 + leftW + gap, cardTop, contentW - leftW - gap, cardH)
     End Sub
 
     Private Sub ClockTimer_Tick(sender As Object, e As EventArgs) Handles clockTimer.Tick
@@ -72,27 +154,48 @@ Public Class FormUtama
         RefreshDashboard()
     End Sub
 
-    Private Sub BtnMenuPendaftaran_Click(sender As Object, e As EventArgs) Handles btnMenuPendaftaran.Click, btnQuickDaftar.Click
+    Private Sub BtnQuickDaftar_Click(sender As Object, e As EventArgs) Handles btnQuickDaftar.Click
+        If SessionManager.CanAccessPendaftaran Then
+            OpenChildDialog(New FormPendaftaran(), btnMenuPendaftaran)
+        ElseIf SessionManager.IsApoteker Then
+            OpenChildDialog(New FormStokObat(), btnMenuStokObat)
+        ElseIf SessionManager.IsDokter Then
+            OpenChildDialog(New FormRekamMedis(), btnMenuRekamMedis)
+        End If
+    End Sub
+
+    Private Sub BtnMenuPendaftaran_Click(sender As Object, e As EventArgs) Handles btnMenuPendaftaran.Click
+        If Not SessionManager.CanAccessPendaftaran Then Return
         OpenChildDialog(New FormPendaftaran(), btnMenuPendaftaran)
     End Sub
 
     Private Sub BtnMenuPasien_Click(sender As Object, e As EventArgs) Handles btnMenuPasien.Click
+        If Not SessionManager.CanViewPasien Then Return
         OpenChildDialog(New FormPasien(), btnMenuPasien)
     End Sub
 
     Private Sub BtnMenuRekamMedis_Click(sender As Object, e As EventArgs) Handles btnMenuRekamMedis.Click
+        If Not SessionManager.CanAccessRekamMedis Then Return
         OpenChildDialog(New FormRekamMedis(), btnMenuRekamMedis)
     End Sub
 
+    Private Sub BtnMenuStokObat_Click(sender As Object, e As EventArgs) Handles btnMenuStokObat.Click
+        If Not SessionManager.CanViewStokObat Then Return
+        OpenChildDialog(New FormStokObat(), btnMenuStokObat)
+    End Sub
+
     Private Sub BtnMenuDokterPoli_Click(sender As Object, e As EventArgs) Handles btnMenuDokterPoli.Click
+        If Not SessionManager.CanViewDokterPoli Then Return
         OpenChildDialog(New FormDokterPoli(), btnMenuDokterPoli)
     End Sub
 
     Private Sub BtnMenuLaporan_Click(sender As Object, e As EventArgs) Handles btnMenuLaporan.Click
+        If Not SessionManager.CanAccessLaporan Then Return
         OpenChildDialog(New FormLaporan(), btnMenuLaporan)
     End Sub
 
     Private Sub BtnMenuUser_Click(sender As Object, e As EventArgs) Handles btnMenuUser.Click
+        If Not SessionManager.CanAccessManajemenUser Then Return
         OpenChildDialog(New FormManajemenUser(), btnMenuUser)
     End Sub
 
@@ -101,10 +204,12 @@ Public Class FormUtama
     End Sub
 
     Private Sub BtnPanggil_Click(sender As Object, e As EventArgs) Handles btnPanggil.Click
+        If Not SessionManager.CanCallQueue Then Return
         UpdateSelectedQueueStatus("Dipanggil")
     End Sub
 
     Private Sub BtnPeriksa_Click(sender As Object, e As EventArgs) Handles btnPeriksa.Click
+        If Not SessionManager.CanExamineQueue Then Return
         UpdateSelectedQueueStatus("Diperiksa")
     End Sub
 
@@ -127,7 +232,7 @@ Public Class FormUtama
 SELECT p.no_pendaftaran, p.no_antrean, p.tanggal_kunjungan, p.waktu_daftar, p.keluhan_utama, p.jenis_bayar, p.biaya_daftar, p.status_antrean,
        ps.no_rm, ps.nik, ps.nama_lengkap, ps.no_hp, ps.alergi,
        pl.nama_poli, d.nama_dokter,
-       rm.diagnosis, rm.tindakan, rm.resep_obat, rm.total_bayar, rm.status_bayar
+       rm.diagnosis, rm.tindakan, rm.resep_obat, rm.status_resep, rm.total_bayar, rm.status_bayar
 FROM pendaftaran p
 INNER JOIN pasien ps ON ps.id_pasien = p.id_pasien
 INNER JOIN poliklinik pl ON pl.id_poli = p.id_poli
@@ -152,12 +257,22 @@ WHERE p.id_daftar = @id LIMIT 1;"
             New KeyValuePair(Of String, String)("Dokter Tujuan", Convert.ToString(r("nama_dokter"))),
             New KeyValuePair(Of String, String)("Keluhan Utama", Convert.ToString(r("keluhan_utama"))),
             New KeyValuePair(Of String, String)("Jenis Jaminan", Convert.ToString(r("jenis_bayar"))),
-            New KeyValuePair(Of String, String)("Biaya Pendaftaran", UiTheme.FormatRupiah(Convert.ToDecimal(r("biaya_daftar")))),
-            New KeyValuePair(Of String, String)("Diagnosis", If(IsDBNull(r("diagnosis")), "Belum diperiksa", Convert.ToString(r("diagnosis")))),
-            New KeyValuePair(Of String, String)("Tindakan Medis", If(IsDBNull(r("tindakan")), "-", Convert.ToString(r("tindakan")))),
-            New KeyValuePair(Of String, String)("Resep Obat", If(IsDBNull(r("resep_obat")), "-", Convert.ToString(r("resep_obat")))),
-            New KeyValuePair(Of String, String)("Total Pembayaran", If(IsDBNull(r("total_bayar")), UiTheme.FormatRupiah(Convert.ToDecimal(r("biaya_daftar"))), UiTheme.FormatRupiah(Convert.ToDecimal(r("total_bayar")))))
+            New KeyValuePair(Of String, String)("Biaya Pendaftaran", UiTheme.FormatRupiah(Convert.ToDecimal(r("biaya_daftar"))))
         }
+
+        ' Kerahasiaan klinis: Diagnosis & Tindakan hanya ditampilkan untuk Dokter dan Admin
+        If SessionManager.CanAccessRekamMedis Then
+            details.Add(New KeyValuePair(Of String, String)("Diagnosis", If(IsDBNull(r("diagnosis")), "Belum diperiksa", Convert.ToString(r("diagnosis")))))
+            details.Add(New KeyValuePair(Of String, String)("Tindakan Medis", If(IsDBNull(r("tindakan")), "-", Convert.ToString(r("tindakan")))))
+        End If
+
+        ' Resep obat ditampilkan untuk Dokter, Apoteker, dan Admin
+        If SessionManager.CanAccessRekamMedis OrElse SessionManager.IsApoteker Then
+            details.Add(New KeyValuePair(Of String, String)("Resep Obat", If(IsDBNull(r("resep_obat")), "-", Convert.ToString(r("resep_obat")))))
+            details.Add(New KeyValuePair(Of String, String)("Status Farmasi", If(IsDBNull(r("status_resep")), "-", Convert.ToString(r("status_resep")))))
+        End If
+
+        details.Add(New KeyValuePair(Of String, String)("Total Pembayaran", If(IsDBNull(r("total_bayar")), UiTheme.FormatRupiah(Convert.ToDecimal(r("biaya_daftar"))), UiTheme.FormatRupiah(Convert.ToDecimal(r("total_bayar"))))))
 
         Using frm As New FormDetailData("Detail Kunjungan & Antrean", $"Antrean {r("no_antrean")} — {r("nama_lengkap")}", details)
             frm.ShowDialog(Me)
@@ -165,6 +280,7 @@ WHERE p.id_daftar = @id LIMIT 1;"
     End Sub
 
     Private Sub BtnBukaRm_Click(sender As Object, e As EventArgs) Handles btnBukaRm.Click
+        If Not SessionManager.CanAccessRekamMedis Then Return
         If dgvAntreanHariIni.CurrentRow Is Nothing OrElse dgvAntreanHariIni.CurrentRow.IsNewRow Then
             OpenChildDialog(New FormRekamMedis(), btnMenuRekamMedis)
             Return
@@ -183,7 +299,15 @@ WHERE p.id_daftar = @id LIMIT 1;"
             Dim kunjunganHariIni = Convert.ToInt32(DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM pendaftaran WHERE tanggal_kunjungan = @tgl AND status_antrean <> 'Batal';", pToday))
             Dim antreanAktif = Convert.ToInt32(DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM pendaftaran WHERE tanggal_kunjungan = @tgl AND status_antrean IN ('Menunggu', 'Dipanggil', 'Diperiksa');", pToday))
 
-            Dim sqlPendapatan = "
+            lblKpiPasien.Text = totalPasien.ToString("N0")
+            lblKpiKunjungan.Text = kunjunganHariIni.ToString("N0")
+            lblKpiAntrean.Text = antreanAktif.ToString("N0")
+
+            If SessionManager.IsApoteker Then
+                Dim stokMenipis = Convert.ToInt32(DatabaseHelper.ExecuteScalar("SELECT COUNT(*) FROM obat WHERE aktif = 1 AND stok <= stok_minimum;"))
+                lblKpiPendapatan.Text = $"{stokMenipis:N0} Item"
+            Else
+                Dim sqlPendapatan = "
 SELECT COALESCE(SUM(
     CASE
         WHEN rm.id_rm IS NOT NULL THEN rm.total_bayar
@@ -193,12 +317,9 @@ SELECT COALESCE(SUM(
 FROM pendaftaran p
 LEFT JOIN rekam_medis rm ON rm.id_daftar = p.id_daftar
 WHERE p.tanggal_kunjungan = @tgl AND p.status_antrean <> 'Batal';"
-            Dim pendapatanHariIni = Convert.ToDecimal(DatabaseHelper.ExecuteScalar(sqlPendapatan, pToday))
-
-            lblKpiPasien.Text = totalPasien.ToString("N0")
-            lblKpiKunjungan.Text = kunjunganHariIni.ToString("N0")
-            lblKpiAntrean.Text = antreanAktif.ToString("N0")
-            lblKpiPendapatan.Text = UiTheme.FormatRupiah(pendapatanHariIni)
+                Dim pendapatanHariIni = Convert.ToDecimal(DatabaseHelper.ExecuteScalar(sqlPendapatan, pToday))
+                lblKpiPendapatan.Text = UiTheme.FormatRupiah(pendapatanHariIni)
+            End If
 
             Dim sqlQueue = "
 SELECT p.id_daftar,

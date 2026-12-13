@@ -1,7 +1,15 @@
 Public Class FormLogin
     Public Sub New()
         InitializeComponent()
-        UiTheme.EnableDoubleBuffering(Me)
+        ApplyModernStyling()
+    End Sub
+
+    Private Sub ApplyModernStyling()
+        UiTheme.ApplyModernFormTheme(Me)
+        UiTheme.StylePrimaryButton(btnMasuk)
+        UiTheme.StyleSecondaryButton(btnKeluar)
+        UiTheme.ApplyRoundedCorners(lblBadge, 10)
+        UiTheme.ApplyRoundedCorners(pnlDemo, 10)
     End Sub
 
     Private Sub FormLogin_Load(sender As Object, e As EventArgs) Handles MyBase.Load

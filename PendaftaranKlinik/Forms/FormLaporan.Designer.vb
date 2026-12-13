@@ -78,8 +78,8 @@ Partial Class FormLaporan
         Me.lblTitle.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.lblTitle.Location = New System.Drawing.Point(24, 16)
         Me.lblTitle.Name = "lblTitle"
-        Me.lblTitle.Size = New System.Drawing.Size(700, 36)
-        Me.lblTitle.Text = "Laporan Kunjungan, Rekap Pendapatan & Ekspor Data"
+        Me.lblTitle.Size = New System.Drawing.Size(760, 36)
+        Me.lblTitle.Text = "Laporan Kunjungan, Rekap Pendapatan & Ekspor PDF / CSV"
         Me.lblTitle.UseMnemonic = False
         '
         'pnlFilterCard
@@ -106,6 +106,7 @@ Partial Class FormLaporan
         '
         'lblDari
         '
+        Me.lblDari.AutoSize = True
         Me.lblDari.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
         Me.lblDari.Location = New System.Drawing.Point(18, 20)
         Me.lblDari.Name = "lblDari"
@@ -121,6 +122,7 @@ Partial Class FormLaporan
         '
         'lblSampai
         '
+        Me.lblSampai.AutoSize = True
         Me.lblSampai.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
         Me.lblSampai.Location = New System.Drawing.Point(218, 20)
         Me.lblSampai.Name = "lblSampai"
@@ -136,6 +138,7 @@ Partial Class FormLaporan
         '
         'lblPoli
         '
+        Me.lblPoli.AutoSize = True
         Me.lblPoli.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
         Me.lblPoli.Location = New System.Drawing.Point(416, 20)
         Me.lblPoli.Name = "lblPoli"
@@ -151,6 +154,7 @@ Partial Class FormLaporan
         '
         'lblStatus
         '
+        Me.lblStatus.AutoSize = True
         Me.lblStatus.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
         Me.lblStatus.Location = New System.Drawing.Point(654, 20)
         Me.lblStatus.Name = "lblStatus"
@@ -167,6 +171,7 @@ Partial Class FormLaporan
         '
         'lblBayar
         '
+        Me.lblBayar.AutoSize = True
         Me.lblBayar.Font = New System.Drawing.Font("Segoe UI", 10.0!, System.Drawing.FontStyle.Bold)
         Me.lblBayar.Location = New System.Drawing.Point(874, 20)
         Me.lblBayar.Name = "lblBayar"
@@ -206,8 +211,8 @@ Partial Class FormLaporan
         '
         Me.btnCetak.Location = New System.Drawing.Point(424, 60)
         Me.btnCetak.Name = "btnCetak"
-        Me.btnCetak.Size = New System.Drawing.Size(146, 38)
-        Me.btnCetak.Text = "Cetak Laporan"
+        Me.btnCetak.Size = New System.Drawing.Size(156, 38)
+        Me.btnCetak.Text = "Ekspor PDF"
         '
         'pnlKpi1
         '
@@ -256,7 +261,7 @@ Partial Class FormLaporan
         '
         'pnlKpi2Bar
         '
-        Me.pnlKpi2Bar.BackColor = System.Drawing.Color.FromArgb(13, 148, 136)
+        Me.pnlKpi2Bar.BackColor = System.Drawing.Color.FromArgb(14, 165, 233)
         Me.pnlKpi2Bar.Location = New System.Drawing.Point(0, 12)
         Me.pnlKpi2Bar.Name = "pnlKpi2Bar"
         Me.pnlKpi2Bar.Size = New System.Drawing.Size(5, 78)
@@ -291,7 +296,7 @@ Partial Class FormLaporan
         '
         'pnlKpi3Bar
         '
-        Me.pnlKpi3Bar.BackColor = System.Drawing.Color.FromArgb(13, 148, 136)
+        Me.pnlKpi3Bar.BackColor = System.Drawing.Color.FromArgb(245, 158, 11)
         Me.pnlKpi3Bar.Location = New System.Drawing.Point(0, 12)
         Me.pnlKpi3Bar.Name = "pnlKpi3Bar"
         Me.pnlKpi3Bar.Size = New System.Drawing.Size(5, 78)
@@ -326,7 +331,7 @@ Partial Class FormLaporan
         '
         'pnlKpi4Bar
         '
-        Me.pnlKpi4Bar.BackColor = System.Drawing.Color.FromArgb(13, 148, 136)
+        Me.pnlKpi4Bar.BackColor = System.Drawing.Color.FromArgb(16, 185, 129)
         Me.pnlKpi4Bar.Location = New System.Drawing.Point(0, 12)
         Me.pnlKpi4Bar.Name = "pnlKpi4Bar"
         Me.pnlKpi4Bar.Size = New System.Drawing.Size(5, 78)
@@ -369,7 +374,7 @@ Partial Class FormLaporan
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(7.0!, 15.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.BackColor = System.Drawing.Color.FromArgb(245, 247, 251)
+        Me.BackColor = System.Drawing.Color.FromArgb(244, 247, 251)
         Me.ClientSize = New System.Drawing.Size(1360, 760)
         Me.Controls.Add(Me.pnlGridCard)
         Me.Controls.Add(Me.pnlKpi4)
@@ -382,7 +387,7 @@ Partial Class FormLaporan
         Me.MinimumSize = New System.Drawing.Size(1180, 680)
         Me.Name = "FormLaporan"
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent
-        Me.Text = "Laporan & Ekspor Data — Klinik Sehat Sentosa"
+        Me.Text = "Laporan & Ekspor PDF — Klinik Sehat Sentosa"
         Me.pnlTop.ResumeLayout(False)
         Me.pnlFilterCard.ResumeLayout(False)
         Me.pnlKpi1.ResumeLayout(False)

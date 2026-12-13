@@ -15,7 +15,7 @@ Public Class FormRekamMedis
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StyleSecondaryButton(btnBaru)
         UiTheme.StylePrimaryButton(btnSimpan)
         UiTheme.StyleSecondaryButton(btnUbah)
@@ -81,6 +81,7 @@ Public Class FormRekamMedis
             New KeyValuePair(Of String, String)("Diagnosis", Convert.ToString(r.Cells("Diagnosis").Value)),
             New KeyValuePair(Of String, String)("Tindakan Medis", Convert.ToString(r.Cells("Tindakan").Value)),
             New KeyValuePair(Of String, String)("Resep Obat", Convert.ToString(r.Cells("resep_obat").Value)),
+            New KeyValuePair(Of String, String)("Status Farmasi", Convert.ToString(r.Cells("Status Resep").Value)),
             New KeyValuePair(Of String, String)("Biaya Tindakan", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("biaya_tindakan").Value))),
             New KeyValuePair(Of String, String)("Biaya Obat", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("biaya_obat").Value))),
             New KeyValuePair(Of String, String)("Total Bayar", UiTheme.FormatRupiah(Convert.ToDecimal(r.Cells("Total Bayar").Value))),
@@ -97,7 +98,9 @@ Public Class FormRekamMedis
     End Sub
 
     Private Sub DgvRm_CellFormatting(sender As Object, e As DataGridViewCellFormattingEventArgs) Handles dgvRm.CellFormatting
-        If e.RowIndex >= 0 AndAlso dgvRm.Columns(e.ColumnIndex).Name = "Status Bayar" AndAlso e.Value IsNot Nothing Then
+        If e.RowIndex < 0 OrElse e.Value Is Nothing Then Return
+        Dim colName = dgvRm.Columns(e.ColumnIndex).Name
+        If colName = "Status Bayar" OrElse colName = "Status Resep" Then
             UiTheme.StyleStatusCell(e, e.Value.ToString())
         End If
     End Sub
@@ -157,6 +160,7 @@ SELECT rm.id_rm,
        rm.tindakan AS 'Tindakan',
        rm.total_bayar AS 'Total Bayar',
        rm.status_bayar AS 'Status Bayar',
+       rm.status_resep AS 'Status Resep',
        rm.tekanan_darah,
        rm.suhu_tubuh,
        rm.berat_badan,
@@ -228,10 +232,12 @@ ORDER BY rm.id_rm DESC;"
         End If
 
         Dim total = _biayaDaftarAktif + numBiayaTindakan.Value + numBiayaObat.Value
+        Dim resepText = txtResep.Text.Trim()
+        Dim statusResep = If(String.IsNullOrWhiteSpace(resepText), "Tidak Ada Resep", "Menunggu Farmasi")
         Try
             DatabaseHelper.ExecuteNonQuery("
-INSERT INTO rekam_medis (id_daftar, tanggal_periksa, tekanan_darah, suhu_tubuh, berat_badan, diagnosis, tindakan, resep_obat, biaya_tindakan, biaya_obat, total_bayar, status_bayar, catatan)
-VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @bt, @bo, @tot, @sb, @cat);",
+INSERT INTO rekam_medis (id_daftar, tanggal_periksa, tekanan_darah, suhu_tubuh, berat_badan, diagnosis, tindakan, resep_obat, status_resep, biaya_tindakan, biaya_obat, total_bayar, status_bayar, catatan)
+VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @sr, @bt, @bo, @tot, @sb, @cat);",
                 New Dictionary(Of String, Object) From {
                     {"@id", idDaftar},
                     {"@tgl", Date.Today.ToString("yyyy-MM-dd")},
@@ -240,7 +246,8 @@ VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @bt, @bo, @tot, @sb, @
                     {"@bb", numBerat.Value},
                     {"@diag", txtDiagnosis.Text.Trim()},
                     {"@tind", txtTindakan.Text.Trim()},
-                    {"@resep", txtResep.Text.Trim()},
+                    {"@resep", resepText},
+                    {"@sr", statusResep},
                     {"@bt", numBiayaTindakan.Value},
                     {"@bo", numBiayaObat.Value},
                     {"@tot", total},
@@ -250,7 +257,8 @@ VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @bt, @bo, @tot, @sb, @
 
             DatabaseHelper.ExecuteNonQuery("UPDATE pendaftaran SET status_antrean = 'Selesai' WHERE id_daftar = @id;", New Dictionary(Of String, Object) From {{"@id", idDaftar}})
 
-            MessageBox.Show("Rekam medis berhasil disimpan dan status antrean diperbarui menjadi 'Selesai'.", "Berhasil", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Dim infoFarmasi = If(statusResep = "Menunggu Farmasi", " Resep otomatis masuk ke antrean Farmasi/Apoteker.", "")
+            MessageBox.Show("Rekam medis berhasil disimpan dan status antrean diperbarui menjadi 'Selesai'." & infoFarmasi, "Berhasil", MessageBoxButtons.OK, MessageBoxIcon.Information)
             ResetForm()
             LoadData()
         Catch ex As Exception
@@ -266,11 +274,14 @@ VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @bt, @bo, @tot, @sb, @
         If Not ValidateInput() Then Return
 
         Dim total = _biayaDaftarAktif + numBiayaTindakan.Value + numBiayaObat.Value
+        Dim resepText = txtResep.Text.Trim()
         Try
             DatabaseHelper.ExecuteNonQuery("
 UPDATE rekam_medis
 SET tekanan_darah = @td, suhu_tubuh = @suhu, berat_badan = @bb, diagnosis = @diag,
-    tindakan = @tind, resep_obat = @resep, biaya_tindakan = @bt, biaya_obat = @bo,
+    tindakan = @tind, resep_obat = @resep,
+    status_resep = CASE WHEN status_resep = 'Diserahkan' THEN 'Diserahkan' WHEN TRIM(@resep) = '' THEN 'Tidak Ada Resep' ELSE 'Menunggu Farmasi' END,
+    biaya_tindakan = @bt, biaya_obat = @bo,
     total_bayar = @tot, status_bayar = @sb, catatan = @cat
 WHERE id_rm = @id;",
                 New Dictionary(Of String, Object) From {
@@ -279,7 +290,7 @@ WHERE id_rm = @id;",
                     {"@bb", numBerat.Value},
                     {"@diag", txtDiagnosis.Text.Trim()},
                     {"@tind", txtTindakan.Text.Trim()},
-                    {"@resep", txtResep.Text.Trim()},
+                    {"@resep", resepText},
                     {"@bt", numBiayaTindakan.Value},
                     {"@bo", numBiayaObat.Value},
                     {"@tot", total},

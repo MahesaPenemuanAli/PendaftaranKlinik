@@ -26,6 +26,9 @@
     <Compile Update="Forms\FormRekamMedis.vb">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Forms\FormStokObat.vb">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="Forms\FormUtama.vb">
       <SubType>Form</SubType>
     </Compile>

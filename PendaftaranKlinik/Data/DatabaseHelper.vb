@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     nama_lengkap TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('Admin', 'Petugas Loket', 'Dokter')),
+    role TEXT NOT NULL CHECK (role IN ('Admin', 'Petugas Loket', 'Dokter', 'Apoteker')),
     aktif INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
 );
@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS rekam_medis (
     diagnosis TEXT NOT NULL,
     tindakan TEXT NOT NULL,
     resep_obat TEXT,
+    status_resep TEXT NOT NULL DEFAULT 'Menunggu Farmasi',
     biaya_tindakan REAL NOT NULL DEFAULT 0,
     biaya_obat REAL NOT NULL DEFAULT 0,
     total_bayar REAL NOT NULL DEFAULT 0,
@@ -131,15 +132,192 @@ CREATE TABLE IF NOT EXISTS rekam_medis (
     FOREIGN KEY (id_daftar) REFERENCES pendaftaran(id_daftar) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS obat (
+    id_obat INTEGER PRIMARY KEY AUTOINCREMENT,
+    kode_obat TEXT NOT NULL UNIQUE,
+    nama_obat TEXT NOT NULL,
+    kategori TEXT NOT NULL,
+    satuan TEXT NOT NULL,
+    stok INTEGER NOT NULL DEFAULT 0,
+    stok_minimum INTEGER NOT NULL DEFAULT 10,
+    harga_satuan REAL NOT NULL DEFAULT 0,
+    tanggal_kedaluwarsa TEXT NOT NULL,
+    lokasi_rak TEXT DEFAULT '-',
+    keterangan TEXT,
+    aktif INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS riwayat_stok_obat (
+    id_riwayat INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_obat INTEGER NOT NULL,
+    tanggal TEXT NOT NULL,
+    jenis_transaksi TEXT NOT NULL CHECK (jenis_transaksi IN ('Masuk', 'Keluar', 'Penyesuaian')),
+    jumlah INTEGER NOT NULL,
+    stok_sebelum INTEGER NOT NULL,
+    stok_sesudah INTEGER NOT NULL,
+    referensi TEXT,
+    keterangan TEXT,
+    petugas TEXT,
+    FOREIGN KEY (id_obat) REFERENCES obat(id_obat) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_pendaftaran_tanggal ON pendaftaran(tanggal_kunjungan);
 CREATE INDEX IF NOT EXISTS idx_pendaftaran_status ON pendaftaran(status_antrean);
 CREATE INDEX IF NOT EXISTS idx_pasien_nama ON pasien(nama_lengkap);
+CREATE INDEX IF NOT EXISTS idx_obat_nama ON obat(nama_obat);
+CREATE INDEX IF NOT EXISTS idx_riwayat_obat_tanggal ON riwayat_stok_obat(tanggal);
 "
             Using cmd As New SqliteCommand(schemaSql, conn)
                 cmd.ExecuteNonQuery()
             End Using
 
+            MigrateExistingDatabase(conn)
             SeedInitialData(conn)
+            EnsureApotekerAndObatSeeded(conn)
+        End Using
+    End Sub
+
+    ''' <summary>
+    ''' Migrasi aman jika database lokal lama sudah ada sebelum pembaruan Apoteker & Stok Obat.
+    ''' </summary>
+    Private Shared Sub MigrateExistingDatabase(conn As SqliteConnection)
+        ' 1. Cek apakah tabel users sudah mengizinkan role 'Apoteker'
+        Dim userTableSql As String = ""
+        Using cmd As New SqliteCommand("SELECT sql FROM sqlite_master WHERE type='table' AND name='users';", conn)
+            userTableSql = Convert.ToString(cmd.ExecuteScalar())
+        End Using
+
+        If Not String.IsNullOrEmpty(userTableSql) AndAlso Not userTableSql.Contains("Apoteker") Then
+            Using fkOff As New SqliteCommand("PRAGMA foreign_keys = OFF;", conn)
+                fkOff.ExecuteNonQuery()
+            End Using
+            Using tx = conn.BeginTransaction()
+                Try
+                    Dim migrateUsersSql = "
+CREATE TABLE users_new (
+    id_user INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    nama_lengkap TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('Admin', 'Petugas Loket', 'Dokter', 'Apoteker')),
+    aktif INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+);
+INSERT INTO users_new (id_user, username, password_hash, nama_lengkap, role, aktif, created_at)
+SELECT id_user, username, password_hash, nama_lengkap, role, aktif, created_at FROM users;
+DROP TABLE users;
+ALTER TABLE users_new RENAME TO users;"
+                    Using cmd As New SqliteCommand(migrateUsersSql, conn, tx)
+                        cmd.ExecuteNonQuery()
+                    End Using
+                    tx.Commit()
+                Catch
+                    tx.Rollback()
+                    Throw
+                End Try
+            End Using
+            Using fkOn As New SqliteCommand("PRAGMA foreign_keys = ON;", conn)
+                fkOn.ExecuteNonQuery()
+            End Using
+        End If
+
+        ' 2. Cek apakah kolom status_resep sudah ada di rekam_medis
+        Dim hasStatusResep As Boolean = False
+        Using cmd As New SqliteCommand("PRAGMA table_info(rekam_medis);", conn)
+            Using rdr = cmd.ExecuteReader()
+                While rdr.Read()
+                    If String.Equals(Convert.ToString(rdr("name")), "status_resep", StringComparison.OrdinalIgnoreCase) Then
+                        hasStatusResep = True
+                        Exit While
+                    End If
+                End While
+            End Using
+        End Using
+
+        If Not hasStatusResep Then
+            Using cmd As New SqliteCommand("ALTER TABLE rekam_medis ADD COLUMN status_resep TEXT NOT NULL DEFAULT 'Menunggu Farmasi';", conn)
+                cmd.ExecuteNonQuery()
+            End Using
+        End If
+    End Sub
+
+    Private Shared Sub EnsureApotekerAndObatSeeded(conn As SqliteConnection)
+        Dim nowStr = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+
+        ' Pastikan akun demo Apoteker tersedia walau database sudah ada sebelumnya
+        Using checkApt As New SqliteCommand("SELECT COUNT(*) FROM users WHERE role = 'Apoteker';", conn)
+            If Convert.ToInt32(checkApt.ExecuteScalar()) = 0 Then
+                Using checkUname As New SqliteCommand("SELECT COUNT(*) FROM users WHERE LOWER(username) = 'apoteker';", conn)
+                    If Convert.ToInt32(checkUname.ExecuteScalar()) = 0 Then
+                        Using ins As New SqliteCommand("INSERT INTO users (username, password_hash, nama_lengkap, role, aktif, created_at) VALUES (@u, @p, @n, 'Apoteker', 1, @c);", conn)
+                            ins.Parameters.AddWithValue("@u", "apoteker")
+                            ins.Parameters.AddWithValue("@p", HashPassword("apotek123"))
+                            ins.Parameters.AddWithValue("@n", "apt. Rina Melati, S.Farm")
+                            ins.Parameters.AddWithValue("@c", nowStr)
+                            ins.ExecuteNonQuery()
+                        End Using
+                    End If
+                End Using
+            End If
+        End Using
+
+        ' Seed data obat awal jika tabel obat masih kosong
+        Using checkObat As New SqliteCommand("SELECT COUNT(*) FROM obat;", conn)
+            If Convert.ToInt32(checkObat.ExecuteScalar()) > 0 Then Return
+        End Using
+
+        Using tx = conn.BeginTransaction()
+            Try
+                Dim obatData = {
+                    ("OBT-001", "Paracetamol 500 mg", "Analgesik / Antipiretik", "Strip", 85, 20, 8000D, Date.Today.AddMonths(14).ToString("yyyy-MM-dd"), "Rak A-1", "Penurun demam dan pereda nyeri ringan"),
+                    ("OBT-002", "Amoxicillin 500 mg", "Antibiotik", "Strip", 42, 15, 14000D, Date.Today.AddMonths(10).ToString("yyyy-MM-dd"), "Rak B-1", "Antibiotik spektrum luas (wajib resep dokter)"),
+                    ("OBT-003", "Ambroxol 30 mg", "Obat Pernapasan", "Strip", 60, 15, 9500D, Date.Today.AddMonths(12).ToString("yyyy-MM-dd"), "Rak A-3", "Pengencer dahak / mukolitik"),
+                    ("OBT-004", "Asam Mefenamat 500 mg", "Analgesik / Antipiretik", "Strip", 12, 15, 11000D, Date.Today.AddMonths(8).ToString("yyyy-MM-dd"), "Rak A-2", "Pereda nyeri gigi dan inflamasi (stok menipis)"),
+                    ("OBT-005", "Amlodipine 5 mg", "Kardiovaskular", "Strip", 50, 15, 16000D, Date.Today.AddMonths(18).ToString("yyyy-MM-dd"), "Rak C-1", "Antihipertensi oral"),
+                    ("OBT-006", "Cendo Lyteers Eye Drops 15 ml", "Tetes Mata / Telinga", "Botol", 8, 10, 32000D, Date.Today.AddMonths(6).ToString("yyyy-MM-dd"), "Rak D-2", "Pelumas mata iritasi ringan (stok menipis)"),
+                    ("OBT-007", "Antasida Doen Tablet Kunyah", "Obat Saluran Cerna", "Strip", 70, 20, 7500D, Date.Today.AddMonths(15).ToString("yyyy-MM-dd"), "Rak C-3", "Meredakan asam lambung & maag"),
+                    ("OBT-008", "Cetirizine 10 mg", "Antihistamin", "Strip", 48, 15, 10000D, Date.Today.AddMonths(11).ToString("yyyy-MM-dd"), "Rak B-4", "Antialergi / gatal / rinitis"),
+                    ("OBT-009", "Vitamin C 500 mg + Zinc", "Vitamin & Suplemen", "Strip", 95, 25, 12500D, Date.Today.AddMonths(16).ToString("yyyy-MM-dd"), "Rak E-1", "Suplemen daya tahan tubuh"),
+                    ("OBT-010", "Oralit 200 ml Sachet", "Obat Saluran Cerna", "Sachet", 0, 20, 3500D, Date.Today.AddMonths(9).ToString("yyyy-MM-dd"), "Rak C-4", "Rehidrasi oral diare (stok habis — perlu restok)")
+                }
+
+                For Each o In obatData
+                    Using cmd As New SqliteCommand("
+INSERT INTO obat (kode_obat, nama_obat, kategori, satuan, stok, stok_minimum, harga_satuan, tanggal_kedaluwarsa, lokasi_rak, keterangan, aktif, updated_at)
+VALUES (@k, @n, @kat, @sat, @st, @min, @hrg, @exp, @rak, @ket, 1, @upd);
+SELECT last_insert_rowid();", conn, tx)
+                        cmd.Parameters.AddWithValue("@k", o.Item1)
+                        cmd.Parameters.AddWithValue("@n", o.Item2)
+                        cmd.Parameters.AddWithValue("@kat", o.Item3)
+                        cmd.Parameters.AddWithValue("@sat", o.Item4)
+                        cmd.Parameters.AddWithValue("@st", o.Item5)
+                        cmd.Parameters.AddWithValue("@min", o.Item6)
+                        cmd.Parameters.AddWithValue("@hrg", o.Item7)
+                        cmd.Parameters.AddWithValue("@exp", o.Item8)
+                        cmd.Parameters.AddWithValue("@rak", o.Item9)
+                        cmd.Parameters.AddWithValue("@ket", o.Item10)
+                        cmd.Parameters.AddWithValue("@upd", nowStr)
+                        Dim newId = Convert.ToInt32(cmd.ExecuteScalar())
+
+                        If o.Item5 > 0 Then
+                            Using logCmd As New SqliteCommand("
+INSERT INTO riwayat_stok_obat (id_obat, tanggal, jenis_transaksi, jumlah, stok_sebelum, stok_sesudah, referensi, keterangan, petugas)
+VALUES (@id, @tgl, 'Masuk', @jml, 0, @jml, 'STOK-AWAL', 'Saldo awal inventaris farmasi klinik', 'apt. Rina Melati, S.Farm');", conn, tx)
+                                logCmd.Parameters.AddWithValue("@id", newId)
+                                logCmd.Parameters.AddWithValue("@tgl", nowStr)
+                                logCmd.Parameters.AddWithValue("@jml", o.Item5)
+                                logCmd.ExecuteNonQuery()
+                            End Using
+                        End If
+                    End Using
+                Next
+
+                tx.Commit()
+            Catch
+                tx.Rollback()
+                Throw
+            End Try
         End Using
     End Sub
 
@@ -156,11 +334,12 @@ CREATE INDEX IF NOT EXISTS idx_pasien_nama ON pasien(nama_lengkap);
 
         Using tx = conn.BeginTransaction()
             Try
-                ' 1. Seed Users
+                ' 1. Seed Users (4 Role Industri Kesehatan)
                 Dim usersData = {
                     ("admin", HashPassword("admin123"), "Administrator Klinik", "Admin"),
                     ("loket", HashPassword("loket123"), "Siti Rahmawati", "Petugas Loket"),
-                    ("dokter", HashPassword("dokter123"), "dr. Ahmad Fauzi", "Dokter")
+                    ("dokter", HashPassword("dokter123"), "dr. Ahmad Fauzi", "Dokter"),
+                    ("apoteker", HashPassword("apotek123"), "apt. Rina Melati, S.Farm", "Apoteker")
                 }
                 For Each u In usersData
                     Using cmd As New SqliteCommand("INSERT INTO users (username, password_hash, nama_lengkap, role, aktif, created_at) VALUES (@u, @p, @n, @r, 1, @c);", conn, tx)
@@ -277,13 +456,13 @@ CREATE INDEX IF NOT EXISTS idx_pasien_nama ON pasien(nama_lengkap);
 
                 ' 6. Seed Rekam Medis untuk 4 kunjungan yang sudah Selesai (id_daftar 1..4)
                 Dim rmData = {
-                    (1, twoDaysAgoStr, "118/78", 37.8D, 66.0D, "ISPA Akut (J06.9)", "Pemeriksaan fisik & edukasi istirahat", "Paracetamol 500mg 3x1, Ambroxol 30mg 3x1", 0D, 0D, 0D, "Lunas", "Ditanggung BPJS Kesehatan"),
-                    (2, yestStr, "115/75", 36.6D, 54.0D, "Karies Dentis (K02.9)", "Penambalan sementara & pembersihan kavitas", "Asam Mefenamat 500mg 3x1 (bila nyeri)", 120000D, 35000D, 230000D, "Lunas", "Kontrol ulang 7 hari"),
-                    (3, yestStr, "122/80", 36.5D, 72.0D, "Konjungtivitis Ringan (H10.9)", "Pemeriksaan slit-lamp & irigasi mata", "Tetes mata Cendo Lyteers 3x1 tetes", 85000D, 45000D, 210000D, "Lunas", "Kurangi paparan layar berlebih"),
-                    (4, todayStr, "135/85", 36.7D, 58.0D, "Cephalgia / Hipertensi Ringan", "Observasi tekanan darah & edukasi diet rendah garam", "Paracetamol 500mg, Amlodipine 5mg 1x1", 0D, 0D, 0D, "Lunas", "Ditanggung BPJS Kesehatan")
+                    (1, twoDaysAgoStr, "118/78", 37.8D, 66.0D, "ISPA Akut (J06.9)", "Pemeriksaan fisik & edukasi istirahat", "Paracetamol 500mg 3x1, Ambroxol 30mg 3x1", "Diserahkan", 0D, 0D, 0D, "Lunas", "Ditanggung BPJS Kesehatan"),
+                    (2, yestStr, "115/75", 36.6D, 54.0D, "Karies Dentis (K02.9)", "Penambalan sementara & pembersihan kavitas", "Asam Mefenamat 500mg 3x1 (bila nyeri)", "Diserahkan", 120000D, 35000D, 230000D, "Lunas", "Kontrol ulang 7 hari"),
+                    (3, yestStr, "122/80", 36.5D, 72.0D, "Konjungtivitis Ringan (H10.9)", "Pemeriksaan slit-lamp & irigasi mata", "Tetes mata Cendo Lyteers 3x1 tetes", "Diserahkan", 85000D, 45000D, 210000D, "Lunas", "Kurangi paparan layar berlebih"),
+                    (4, todayStr, "135/85", 36.7D, 58.0D, "Cephalgia / Hipertensi Ringan", "Observasi tekanan darah & edukasi diet rendah garam", "Paracetamol 500mg, Amlodipine 5mg 1x1", "Menunggu Farmasi", 0D, 0D, 0D, "Lunas", "Ditanggung BPJS Kesehatan")
                 }
                 For Each r In rmData
-                    Using cmd As New SqliteCommand("INSERT INTO rekam_medis (id_daftar, tanggal_periksa, tekanan_darah, suhu_tubuh, berat_badan, diagnosis, tindakan, resep_obat, biaya_tindakan, biaya_obat, total_bayar, status_bayar, catatan) VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @bt, @bo, @tot, @sb, @cat);", conn, tx)
+                    Using cmd As New SqliteCommand("INSERT INTO rekam_medis (id_daftar, tanggal_periksa, tekanan_darah, suhu_tubuh, berat_badan, diagnosis, tindakan, resep_obat, status_resep, biaya_tindakan, biaya_obat, total_bayar, status_bayar, catatan) VALUES (@id, @tgl, @td, @suhu, @bb, @diag, @tind, @resep, @sres, @bt, @bo, @tot, @sb, @cat);", conn, tx)
                         cmd.Parameters.AddWithValue("@id", r.Item1)
                         cmd.Parameters.AddWithValue("@tgl", r.Item2)
                         cmd.Parameters.AddWithValue("@td", r.Item3)
@@ -292,11 +471,12 @@ CREATE INDEX IF NOT EXISTS idx_pasien_nama ON pasien(nama_lengkap);
                         cmd.Parameters.AddWithValue("@diag", r.Item6)
                         cmd.Parameters.AddWithValue("@tind", r.Item7)
                         cmd.Parameters.AddWithValue("@resep", r.Item8)
-                        cmd.Parameters.AddWithValue("@bt", r.Item9)
-                        cmd.Parameters.AddWithValue("@bo", r.Item10)
-                        cmd.Parameters.AddWithValue("@tot", r.Item11)
-                        cmd.Parameters.AddWithValue("@sb", r.Item12)
-                        cmd.Parameters.AddWithValue("@cat", r.Item13)
+                        cmd.Parameters.AddWithValue("@sres", r.Item9)
+                        cmd.Parameters.AddWithValue("@bt", r.Item10)
+                        cmd.Parameters.AddWithValue("@bo", r.Item11)
+                        cmd.Parameters.AddWithValue("@tot", r.Item12)
+                        cmd.Parameters.AddWithValue("@sb", r.Item13)
+                        cmd.Parameters.AddWithValue("@cat", r.Item14)
                         cmd.ExecuteNonQuery()
                     End Using
                 Next
@@ -393,5 +573,16 @@ CREATE INDEX IF NOT EXISTS idx_pasien_nama ON pasien(nama_lengkap);
             {"@tgl", tglStr}
         }))
         Return $"{kodePoli.ToUpperInvariant()}-{(count + 1).ToString("D3")}"
+    End Function
+
+    Public Shared Function GenerateKodeObat() As String
+        Dim count = Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM obat;"))
+        Dim nextNum = count + 1
+        Dim candidate = $"OBT-{nextNum:D3}"
+        While Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM obat WHERE kode_obat = @k;", New Dictionary(Of String, Object) From {{"@k", candidate}})) > 0
+            nextNum += 1
+            candidate = $"OBT-{nextNum:D3}"
+        End While
+        Return candidate
     End Function
 End Class

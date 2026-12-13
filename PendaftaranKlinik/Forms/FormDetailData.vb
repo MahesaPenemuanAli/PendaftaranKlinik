@@ -31,7 +31,7 @@ Public Class FormDetailData
     End Sub
 
     Private Sub ApplyModernStyling()
-        UiTheme.EnableDoubleBuffering(Me)
+        UiTheme.ApplyModernFormTheme(Me)
         UiTheme.StylePrimaryButton(btnTutup)
         UiTheme.StyleDataGridView(dgvDetail)
         dgvDetail.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None

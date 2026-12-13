@@ -16,7 +16,7 @@ Imports System.Reflection
 <Assembly: System.Reflection.AssemblyCompanyAttribute("PendaftaranKlinik"),  _
  Assembly: System.Reflection.AssemblyConfigurationAttribute("Debug"),  _
  Assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0"),  _
- Assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0"),  _
+ Assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fad9ee2483c5f113683837dbc233c286e06b7697"),  _
  Assembly: System.Reflection.AssemblyProductAttribute("PendaftaranKlinik"),  _
  Assembly: System.Reflection.AssemblyTitleAttribute("PendaftaranKlinik"),  _
  Assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0"),  _
