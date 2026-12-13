@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup />
+  <ItemGroup>
+    <Compile Update="Forms\FormDetailData.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormDokterPoli.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormLaporan.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormLogin.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormManajemenUser.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormPasien.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormPendaftaran.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormRekamMedis.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Forms\FormUtama.vb">
+      <SubType>Form</SubType>
+    </Compile>
+  </ItemGroup>
+</Project>
